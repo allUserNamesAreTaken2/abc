@@ -1,0 +1,122 @@
+Integrated Influencer App – Detailed Build Prompt & PRD
+Use this document as a comprehensive prompt for engineering/product/LLM agents to design and build the Influencer App that plugs into the existing ecosystem (Admin side + Brand side already exist). 
+0) Product Goal & Context
+Goal: Deliver a single, seamless mobile app for influencers/creators to discover opportunities, negotiate deliverables, execute campaigns end‑to‑end, and get paid—fully integrated with the existing Admin and Brand portals.
+Target Users: Creators/Influencers (nano → celebrity), Managers/Agencies acting on behalf of creators (optional delegated access), and internal ops team (through Admin, not in scope for mobile).
+Integration Points: Existing Admin & Brand backends (campaign creation, briefs, pricing approvals, payout releases, KYC). Use the same auth/identity service if available; otherwise federate and map user IDs.
+
+1) High-Level Feature List (Influencer App)
+Phone-Number Login/Signup: OTP, device binding, fraud limits.
+Registration: Basic profile + KYC + category niches + languages + rates.
+Campaign Feed: Filter, sort, search; eligibility, payouts, deadlines.
+Apply to Campaigns: Quick apply + custom pitch + requested deliverables.
+Pricing & Negotiation (per deliverable): threaded offers/counters, auto rules.
+Campaign Management: logistics, briefs, draft upload/approval, live links, revisions.
+Payment Management: payout status, invoices, deductions, TDS/GST, history.
+Profile Settings: profile, portfolio, rates, availability, notifications.
+Social Accounts Connect: Instagram/YouTube/TikTok OAuth + permissions.
+
+2) Detailed Requirements by Feature
+2.1 Login & Signup (Phone Number Only)
+User Stories
+As a creator, I sign up with phone number and OTP to access the app.
+As a returning user, I log in quickly with OTP; support device trust (skip OTP for X days).
+As a manager, I can request delegated access to a creator (requires creator approval in-app).
+Flows
+Enter phone → request OTP (rate limit + invisible CAPTCHA) → verify → create session → fetch profile.
+If new user: redirect to Registration.
+Acceptance Criteria
+OTP delivery < 15s; retry + voice fallback.
+Brute‑force prevention: max 5 OTPs/hour/device, cooldowns, IP/device fingerprint checks.
+Session refresh tokens, secure storage (Keychain/Keystore). Logout revokes tokens.
+Edge Cases
+SIM change, number recycling, dual‑SIM. Add recovery flow via email + government ID match after KYC.
+
+2.2 Registration
+Data Captured
+Legal name, stage name, DOB, country/city, languages, niches (chips), bio, portfolio links.
+KYC: PAN/Aadhaar/SSN equivalent + selfie + address proof (via vendor: Onfido/HyperVerge/Sumsub).
+Commercial: GST/VAT, banking details (account/IFSC/Swift), invoice entity name, currency.
+Social handles (read-only until OAuth in section 2.9).
+Rate card (per platform & deliverable), min acceptable fee, barter acceptance toggle.
+Rules
+KYC must be verified before payouts; app usable for browsing pre‑KYC, but applying requires at least basic KYC (configurable).
+Rate card optional; can be inferred from negotiation history.
+Acceptance Criteria
+Upload docs (PDF/JPG/PNG), client‑side compression, progress indicator, retry on flaky network.
+
+2.3 See All Campaigns (Feed)
+Capabilities
+Infinite scroll feed with filters: platform, category, budget range, deliverables, geo, language, brand safety, deadline, barter/cash, whitelisting allowed, usage rights.
+Badges: Featured, Urgent, High‑paying, Invite‑only.
+Eligibility scoring: show “High Fit/Medium/Low” based on audience match, previous performance, platform eligibility (followers, views).
+Campaign Card: brand logo, title, brief teaser, payout range, deliverables, due dates, CTR to details.
+Campaign Details Page
+Full brief, deliverable list, content guidelines, hashtags/mentions, usage rights, timelines (Gantt), product sampling info, logistics address collection, contact person masked.
+KPIs: expected views/CPM/CPE, success examples.
+Performance
+Cached + offline view for last N items. Skeleton loaders. 200ms TTI on mid‑range devices.
+
+2.4 Apply to Campaigns
+User Flow
+Tap Apply → choose deliverables → auto‑pull social stats → enter price or use rate card → add pitch (templated) → submit.
+Quick Apply: 1‑tap using saved defaults; still editable before final submit.
+Validation
+Enforce min/max deliverables, brand blocked list, platform eligibility.
+States
+Draft → Submitted → Shortlisted → Negotiation → Awarded/Declined → In‑Progress → Completed.
+Notifications
+Push + in‑app for shortlist, counter‑offer, award, revision requests, payment released.
+
+2.5 Pricing & Negotiations (Per Deliverable)
+Model
+Threaded, message‑like negotiation per deliverable (e.g., IG Reel, Story, YT Integration).
+Each message = Offer with fields: amount, currency, usage rights (duration, geography), exclusivity, timeline, bonuses, penalties, whitelisting rights, performance tiers.
+Auto rules from Admin: floor/ceiling, auto‑accept if within X% of target, escalation to human.
+UX
+Show delta vs last offer, % change, suggested midpoint, historical accepted prices.
+“Accept All” or accept per deliverable; lock on acceptance to avoid drift.
+Auditability
+Immutable log with versioning for legal.
+
+2.6 Manage Campaigns (Execution)
+Campaign Workspace per award:
+Brief & Assets: downloadable docs, brand assets, reference links.
+Product Delivery: capture shipping address, preferred slot; show courier tracking; confirm receipt with photos.
+Drafts: upload media (video/image), captions/hashtag fields; review cycle with status: Submitted → Reviewed → Changes Requested → Approved.
+Compliance Checks: auto checks for hashtags, disclosure labels, banned words, length, audio usage rights.
+Go‑Live: after approval, post content; submit Live Link(s) + screenshots; auto‑fetch metrics via APIs (if permissions granted).
+Revisions & Reshoots: limited rounds configurable per campaign; SLA timers visible.
+Timeline/Gantt
+Milestones: product received, draft due, go‑live, reporting window, payment eligibility. Push reminders.
+Storage
+Upload to S3/GCS with resumable uploads; transcode videos server-side; virus scan.
+
+2.7 Manage Payments
+Dashboard
+Per campaign: agreed fee per deliverable, bonuses, penalties, platform fees, tax (TDS/GST/VAT), net payable, due date.
+Invoice Center: auto-generate invoice PDFs (customizable template) or allow upload of creator’s invoice.
+Payout Methods: bank transfer, UPI, Wise/Swift; status: Pending → Processing → Paid; reference IDs.
+Compliance: KYC check, L1/L2 approval steps from Admin side, invoice match, PO/SOW linkage.
+Tax Docs: downloadable Form 16A/1099/…; annual summary.
+Events
+Payment eligibility triggered when: live links approved + reporting window complete (or milestone-based release as configured).
+
+2.8 Profile Settings
+Sections
+Personal info, KYC & Banking, Rate Card, Niches & Languages, Portfolio (media gallery with pinning), Audience Insights snapshot, Availability calendar, Notification preferences, Security (2FA, devices), Legal consents.
+Rate Card
+Per platform & deliverable; currency; addons (exclusivity, whitelisting, usage rights) with price multipliers.
+Public Profile Toggle
+Opt in to be discoverable by brands (if such directory exists in Brand app).
+
+2.9 Connect Social Media (OAuth)
+Platforms: Instagram (Meta Graph API), YouTube (Data API), TikTok (Business/Creator API).
+Scopes
+Read basic profile & insights (audience demographics, recent posts, reach, avg views), publish‑status (if needed), read mentions.
+UX
+Connect flow with clear consent screens. Show exactly what data is fetched and for what purpose. Allow disconnect.
+Data Sync
+Nightly refresh + on‑demand refresh button; backoff & error handling; partial data when scopes limited.
+Compliance
+Follow each platform’s branding + review requirements. Store tokens securely (KMS + rotation).
